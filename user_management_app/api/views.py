@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from rest_framework.authtoken.models import Token
 from .serializers import CustomUserSerializer
 from rest_framework import serializers
+from rest_framework.authtoken.views import ObtainAuthToken
 
 
 User = get_user_model()
@@ -44,3 +45,21 @@ class RegistrationView(APIView):
                 serializer.errors,
                 status=status.HTTP_400_BAD_REQUEST
                 )
+
+
+class CustomLoginView(ObtainAuthToken):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = self.serializer_class(data=request.data)
+
+        if serializer.is_valid():
+            user = serializer.validated_data['user']
+            token, created = Token.objects.get_or_create(user=user)
+            data = {
+                'token': token.key,
+                'username': user.username,
+                'email': user.email,
+                'user_id': user.id
+            }
+            return Response(data, status=status.HTTP_200_OK)
