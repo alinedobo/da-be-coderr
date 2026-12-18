@@ -49,10 +49,10 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',
     'corsheaders',
-    'user_auth_app',
+    'user_management_app',
 ]
 
-AUTH_USER_MODEL = "user_auth_app.CustomUser"
+AUTH_USER_MODEL = "user_management_app.CustomUser"
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
