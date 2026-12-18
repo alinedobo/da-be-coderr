@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Environment variables / secrets
+.env
+
+# Virtual environment
+.venv/
+
+# Python
+__pycache__
+
+# Django
+db.sqlite3
+media/
+static/
+
+# Misc
+coderr_endpoint_documentation.md
