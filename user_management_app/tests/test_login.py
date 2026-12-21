@@ -33,3 +33,69 @@ class LoginSuccessTests(APITestCase):
         self.assertEqual(self.user.id, self.response.data['user_id'])
         self.assertIn('token', self.response.data)
         self.assertEqual(self.response.status_code, status.HTTP_200_OK)
+
+    def test_correst_user_token(self):
+        self.assertEqual(self.response.data['token'], self.user.auth_token.key)
+
+
+class LoginFailTests(APITestCase):
+
+    def setUp(self):
+        self.url = reverse('login')
+        self.user = User.objects.create_user(
+            username='anna',
+            password='1234',
+            email='email@email.com'
+            )
+
+    def test_wrong_username_return_400(self):
+        self.data = {
+            'username': 'an_na',
+            'password': '1234',
+            }
+        self.response = self.client.post(self.url, self.data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_wrong_password_return_400(self):
+        self.data = {
+            'username': 'anna',
+            'password': '12345',
+            }
+        self.response = self.client.post(self.url, self.data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_no_username_return_400(self):
+        self.data = {
+            'password': '12345',
+            }
+        self.response = self.client.post(self.url, self.data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_no_password_return_400(self):
+        self.data = {
+            'username': 'anna',
+            }
+        self.response = self.client.post(self.url, self.data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_no_returned_return_400(self):
+        self.data = {
+            'username': 'anna',
+            'password': '123456',
+            }
+        self.response = self.client.post(self.url, self.data, format='json')
+        self.assertNotIn('token', self.response.data)
+        self.assertEqual(self.response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_same_error_message(self):
+        self.data = {
+            'username': 'anNna',
+            'password': '1234',
+            }
+        self.response_wrong_username = self.client.post(self.url, self.data, format='json')
+        self.data = {
+            'username': 'anna',
+            'password': '12345',
+            }
+        self.response_wrong_password = self.client.post(self.url, self.data, format='json')
+        self.assertEqual(self.response_wrong_username.data['non_field_errors'][0], self.response_wrong_password.data['non_field_errors'][0])

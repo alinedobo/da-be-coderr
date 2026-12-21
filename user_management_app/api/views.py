@@ -63,3 +63,7 @@ class CustomLoginView(ObtainAuthToken):
                 'user_id': user.id
             }
             return Response(data, status=status.HTTP_200_OK)
+
+        else:
+            data = serializer.errors
+            return Response(data, status=status.HTTP_400_BAD_REQUEST)
