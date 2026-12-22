@@ -1,5 +1,5 @@
 from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import get_user_model
@@ -8,6 +8,7 @@ from .serializers import CustomUserSerializer, UserProfileSerializer
 from rest_framework import serializers
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework import generics
+from .permissions import IsProfileUser
 
 
 User = get_user_model()
@@ -73,3 +74,4 @@ class CustomLoginView(ObtainAuthToken):
 class UserProfileView(generics.RetrieveUpdateAPIView):
     queryset = User.objects.all()
     serializer_class = UserProfileSerializer
+    permission_classes = [IsProfileUser, IsAuthenticated]

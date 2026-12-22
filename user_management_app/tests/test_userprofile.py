@@ -202,3 +202,61 @@ class PatchUserProfileSuccessTests(APITestCase):
         self.response = self.client.patch(self.url, patch_data)
         self.userOne.refresh_from_db()
         self.assertEqual(self.userOne.username, 'anna')
+
+
+class PatchUserProfileFailTests(APITestCase):
+
+    def setUp(self):
+        self.userOne = User.objects.create_user(
+            username='anna',
+            password='1234',
+            )
+        self.userTwo = User.objects.create_user(
+            username='ben',
+            password='1234',
+            first_name='ben',
+            last_name='idontremember',
+            email='ben@ben',
+            location='berlin',
+            tel='0',
+            description='benji',
+            working_hours='never',
+            type='customer'
+            )
+
+    def test_patch_user_not_logged_return_401(self):
+        self.url = reverse('profile-detail', kwargs={'pk': self.userTwo.id})
+        patch_data = {
+            'first_name': 'ben_first_name_patched',
+            'last_name': 'ben_last_name_patched'
+        }
+        self.response = self.client.patch(self.url, patch_data)
+        self.assertEqual(self.response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_patching_another_user_profile_return_403(self):
+        self.client.force_authenticate(user=self.userOne)
+        self.url = reverse('profile-detail', kwargs={'pk': self.userTwo.id})
+        patch_data = {
+            'first_name': 'ben_first_name_patched',
+            'last_name': 'ben_last_name_patched'
+        }
+        self.response = self.client.patch(self.url, patch_data)
+        self.assertEqual(self.response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_patching_data_invalid_return_400(self):
+        self.client.force_authenticate(user=self.userOne)
+        self.url = reverse('profile-detail', kwargs={'pk': self.userOne.id})
+        patch_data = {
+            'email': 'thisisnotandemail'
+        }
+        self.response = self.client.patch(self.url, patch_data)
+        self.assertEqual(self.response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_patching_data_invalid_return_400(self):
+        self.client.force_authenticate(user=self.userOne)
+        self.url = reverse('profile-detail', kwargs={'pk': 9999})
+        patch_data = {
+            'email': 'email@email.email'
+        }
+        self.response = self.client.patch(self.url, patch_data)
+        self.assertEqual(self.response.status_code, status.HTTP_404_NOT_FOUND)
