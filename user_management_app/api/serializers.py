@@ -50,6 +50,6 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'working_hours',
             'type',
             'email',
-            'id',
             'created_at'
         ]
+        read_only_fields = ['username']

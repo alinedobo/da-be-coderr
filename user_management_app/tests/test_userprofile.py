@@ -9,7 +9,7 @@ from rest_framework.test import force_authenticate
 User = get_user_model()
 
 
-class UserProfileSuccessTests(APITestCase):
+class GetUserProfileSuccessTests(APITestCase):
 
     def setUp(self):
         self.userOne = User.objects.create_user(
@@ -68,7 +68,7 @@ class UserProfileSuccessTests(APITestCase):
         self.assertEqual(data['working_hours'], "")
 
 
-class UserProfileFailTests(APITestCase):
+class GetUserProfileFailTests(APITestCase):
 
     def setUp(self):
         self.userOne = User.objects.create_user(
@@ -99,3 +99,106 @@ class UserProfileFailTests(APITestCase):
         self.response = self.client.get(self.url)
         self.assertEqual(self.response.status_code, status.HTTP_404_NOT_FOUND)
 
+
+class PatchUserProfileSuccessTests(APITestCase):
+
+    def setUp(self):
+        self.userOne = User.objects.create_user(
+            username='anna',
+            password='1234',
+            )
+        self.userTwo = User.objects.create_user(
+            username='ben',
+            password='1234',
+            first_name='ben',
+            last_name='idontremember',
+            email='ben@ben',
+            location='berlin',
+            tel='0',
+            description='benji',
+            working_hours='never',
+            type='customer'
+            )
+        self.client.force_authenticate(user=self.userTwo)
+
+    def test_patch_successful_return_200(self):
+        self.url = reverse('profile-detail', kwargs={'pk': self.userTwo.id})
+        patch_data = {
+            'first_name': 'notanna',
+            'last_name': 'anon'
+        }
+        self.response = self.client.patch(self.url, patch_data)
+        self.assertEqual(self.response.status_code, status.HTTP_200_OK)
+
+    def test_data_saved_in_db(self):
+        self.url = reverse('profile-detail', kwargs={'pk': self.userTwo.id})
+        patch_data = {
+            'first_name': 'notanna',
+            'last_name': 'anon'
+        }
+        self.response = self.client.patch(self.url, patch_data)
+        self.userTwo.refresh_from_db()
+        self.assertEqual(patch_data['first_name'], self.userTwo.first_name)
+        self.assertEqual(patch_data['last_name'], self.userTwo.last_name)
+
+    def test_unpatched_fields_unchanged(self):
+        self.url = reverse('profile-detail', kwargs={'pk': self.userTwo.id})
+        patch_data = {
+            'first_name': 'notanna',
+            'last_name': 'anon'
+        }
+        self.response = self.client.patch(self.url, patch_data)
+        self.userTwo.refresh_from_db()
+        self.assertEqual(self.userTwo.email, 'ben@ben')
+        self.assertEqual(self.userTwo.location, 'berlin')
+        self.assertEqual(self.userTwo.tel, '0')
+        self.assertEqual(self.userTwo.description, 'benji')
+        self.assertEqual(self.userTwo.working_hours, 'never')
+        self.assertEqual(self.userTwo.type, 'customer')
+
+    def test_patch_response_body_contains_all_fields(self):
+        self.url = reverse('profile-detail', kwargs={'pk': self.userTwo.id})
+        patch_data = {
+            'first_name': 'notanna',
+            'last_name': 'anon'
+        }
+        self.response = self.client.patch(self.url, patch_data)
+        self.userTwo.refresh_from_db()
+        self.assertEqual(set(self.response.data.keys()), {
+            'user',
+            'username',
+            'first_name',
+            'last_name',
+            'file',
+            'location',
+            'tel',
+            'description',
+            'working_hours',
+            'type',
+            'email',
+            'created_at'
+        })
+
+    def test_empty_unpatched_fields_not_null(self):
+        self.client.force_authenticate(user=self.userOne)
+        self.url = reverse('profile-detail', kwargs={'pk': self.userOne.id})
+        patch_data = {
+            'first_name': 'anna_patched',
+            'last_name': 'annaslastaname_patched'
+        }
+        self.response = self.client.patch(self.url, patch_data)
+        data = self.response.data
+        self.assertEqual(data['location'], "")
+        self.assertEqual(data['tel'], "")
+        self.assertEqual(data['description'], "")
+        self.assertEqual(data['working_hours'], "")
+
+    def test_readonly_patched_but_unchanged(self):
+        self.client.force_authenticate(user=self.userOne)
+        self.url = reverse('profile-detail', kwargs={'pk': self.userOne.id})
+        patch_data = {
+            'username': 'notannahahaha'
+        }
+        self.response = self.client.patch(self.url, patch_data)
+        self.userOne.refresh_from_db()
+        self.assertEqual(self.userOne.username, 'anna')
