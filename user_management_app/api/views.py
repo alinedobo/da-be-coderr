@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import get_user_model
 from rest_framework.authtoken.models import Token
-from .serializers import CustomUserSerializer, UserProfileSerializer, UserProfileListSerializer
+from .serializers import CustomUserSerializer, UserProfileSerializer, BusinessProfileListSerializer, CustomerProfileListSerializer
 from rest_framework import serializers
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework import generics
@@ -79,4 +79,9 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
 
 class GetBusinessProfiles(generics.ListAPIView):
     queryset = User.objects.filter(type='business')
-    serializer_class = UserProfileListSerializer
+    serializer_class = BusinessProfileListSerializer
+
+
+class GetCustomerProfiles(generics.ListAPIView):
+    queryset = User.objects.filter(type='customer')
+    serializer_class = CustomerProfileListSerializer

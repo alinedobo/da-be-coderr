@@ -286,7 +286,7 @@ class GetBusinessUsersSuccessTests(APITestCase):
         self.url = reverse('business-profiles')
         self.response = self.client.get(self.url)
 
-    def test_get_list_business_uers_return_200(self):
+    def test_get_list_business_users_return_200(self):
         self.assertEqual(self.response.status_code, status.HTTP_200_OK)
 
     def test_only_business_users_returned(self):
@@ -295,7 +295,7 @@ class GetBusinessUsersSuccessTests(APITestCase):
         for user in returned_users:
             self.assertEqual(user['type'], 'business')
 
-    def test_only_ten_fields(self):
+    def test_only_ten_fields_business_response(self):
         self.assertEqual(len(self.response.data[0]), 10)
         self.assertEqual(set(self.response.data[0]), {
             'user',
@@ -310,7 +310,9 @@ class GetBusinessUsersSuccessTests(APITestCase):
             'type'
         })
 
-    def test_empty_fields_in_list_not_null(self):
+    def test_empty_fields_in_list_not_null_business_response(self):
+        self.assertEqual(self.response.data[0]['first_name'], "")
+        self.assertEqual(self.response.data[0]['last_name'], "")
         self.assertEqual(self.response.data[0]['location'], "")
         self.assertEqual(self.response.data[0]['tel'], "")
         self.assertEqual(self.response.data[0]['description'], "")
@@ -327,5 +329,64 @@ class GetBusinessUsersFailTests(APITestCase):
         self.assertEqual(self.response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
+class GetCustomerUsersSuccessTests(APITestCase):
+
+    def setUp(self):
+        pass
+
+    def setUp(self):
+        created_users = [
+            {'username': 'business_1', 'password': 'pw', 'type': 'business'},
+            {'username': 'customer_1', 'password': 'pw', 'type': 'customer'},
+            {'username': 'business_2', 'password': 'pw', 'type': 'business'},
+            {'username': 'customer_2', 'password': 'pw', 'type': 'customer'},
+            {'username': 'business_3', 'password': 'pw', 'type': 'business'},
+            {'username': 'customer_3', 'password': 'pw', 'type': 'customer'},
+            {'username': 'business_4', 'password': 'pw', 'type': 'business'},
+            {'username': 'customer_4', 'password': 'pw', 'type': 'customer'},
+        ]
+        for user in created_users:
+            User.objects.create_user(**user)
+        self.userOne = User.objects.create_user(
+            username='anna',
+            password='1234',
+            type='business'
+            )
+        self.client.force_authenticate(user=self.userOne)
+        self.url = reverse('customer-profiles')
+        self.response = self.client.get(self.url)
+
+    def test_get_list_customer_users_return_200(self):
+        self.assertEqual(self.response.status_code, status.HTTP_200_OK)
+
+    def test_only_customer_users_returned(self):
+        self.assertEqual(len(self.response.data), 4)
+        returned_users = self.response.data
+        for user in returned_users:
+            self.assertEqual(user['type'], 'customer')
+
+    def test_only_seven_fields_customer_response(self):
+        self.assertEqual(len(self.response.data[0]), 7)
+        self.assertEqual(set(self.response.data[0]), {
+            'user',
+            'username',
+            'first_name',
+            'last_name',
+            'file',
+            'uploaded_at',
+            'type'
+        })
+
+    def test_empty_fields_in_list_not_null_customer_response(self):
+        self.assertEqual(self.response.data[0]['first_name'], "")
+        self.assertEqual(self.response.data[0]['last_name'], "")
 
 
+class GetCustomerUsersFailTests(APITestCase):
+
+    def setUp(self):
+        self.url = reverse('customer-profiles')
+        self.response = self.client.get(self.url)
+
+    def test_user_not_logged_customer_profiles_return_401(self):
+        self.assertEqual(self.response.status_code, status.HTTP_401_UNAUTHORIZED)

@@ -55,7 +55,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
         read_only_fields = ['username']
 
 
-class UserProfileListSerializer(UserProfileSerializer):
+class BusinessProfileListSerializer(UserProfileSerializer):
 
     class Meta(UserProfileSerializer.Meta):
         fields = [
@@ -68,5 +68,18 @@ class UserProfileListSerializer(UserProfileSerializer):
             'tel',
             'description',
             'working_hours',
+            'type'
+            ]
+
+class CustomerProfileListSerializer(UserProfileSerializer):
+
+    class Meta(UserProfileSerializer.Meta):
+        fields = [
+            'user',
+            'username',
+            'first_name',
+            'last_name',
+            'file',
+            'uploaded_at',
             'type'
             ]
