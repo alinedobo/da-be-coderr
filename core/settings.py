@@ -50,6 +50,8 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     'corsheaders',
     'user_management_app',
+    'offers_app',
+    'django_filters',
 ]
 
 AUTH_USER_MODEL = "user_management_app.CustomUser"
