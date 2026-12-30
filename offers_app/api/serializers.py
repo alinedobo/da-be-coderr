@@ -28,7 +28,7 @@ class OfferDetailsLinkSerializer(serializers.ModelSerializer):
         ]
 
     def get_url(self, obj):
-        return f"/offerdetails/{obj.id}/"
+        return self.context['request'].build_absolute_uri(f"/api/offerdetails/{obj.id}/")
 
 
 class OffersListSerializer(serializers.ModelSerializer):
@@ -40,5 +40,24 @@ class OffersListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Offer
         fields = '__all__'
+
+
+class IndividualOfferSerializer(OffersListSerializer):
+
+    class Meta:
+        model = Offer
+        fields = [
+            'id',
+            'user',
+            'title',
+            'image',
+            'description',
+            'created_at',
+            'updated_at',
+            'details',
+            'min_price',
+            'min_delivery_time',
+        ]
+
 
 
