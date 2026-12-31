@@ -40,6 +40,7 @@ class OffersListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Offer
         fields = '__all__'
+        read_only_fields = ['user']
 
 
 class IndividualOfferSerializer(OffersListSerializer):
@@ -60,4 +61,42 @@ class IndividualOfferSerializer(OffersListSerializer):
         ]
 
 
+class OfferDetailsSerializer(serializers.ModelSerializer):
 
+    class Meta:
+        model = OfferDetails
+        fields = [
+            'id',
+            'title',
+            'revisions',
+            'delivery_time_in_days',
+            'price',
+            'features',
+            'offer_type'
+        ]
+
+
+class OfferCreateSerializer(serializers.ModelSerializer):
+    details = OfferDetailsSerializer(many=True)
+
+    class Meta:
+        model = Offer
+        fields = [
+            'id',
+            'title',
+            'image',
+            'description',
+            'details'
+        ]
+
+    def create(self, validated_data):
+        details_data = validated_data.pop('details')
+        new_offer = Offer.objects.create(**validated_data)
+        for detail in details_data:
+            OfferDetails.objects.create(offer=new_offer, **detail)
+        return new_offer
+
+    def validate_details(self, value):
+        if len(value) != 3:
+            raise serializers.ValidationError("An offer needs exactly 3 details: basic, standard, premium.")
+        return value
