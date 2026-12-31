@@ -3,8 +3,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticate
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework import generics
-from ..models import Offer
-from .serializers import OffersListSerializer, IndividualOfferSerializer, OfferCreateSerializer
+from ..models import Offer, OfferDetails
+from .serializers import OffersListSerializer, IndividualOfferSerializer, OfferCreateSerializer, OfferDetailsSerializer
 from .pagination import OffersPagination
 from django.db.models import Min
 from django_filters.rest_framework import DjangoFilterBackend
@@ -36,3 +36,7 @@ class IndividualOfferView(generics.RetrieveDestroyAPIView):   #RetrieveUpdateDes
     queryset = Offer.objects.annotate(min_price=Min('details__price'), min_delivery_time=Min('details__delivery_time_in_days'))
     serializer_class = IndividualOfferSerializer
 
+
+class IndividualOfferDetailView(generics.RetrieveAPIView):
+    queryset = OfferDetails.objects.all()
+    serializer_class = OfferDetailsSerializer
