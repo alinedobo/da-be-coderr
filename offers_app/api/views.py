@@ -10,7 +10,7 @@ from django.db.models import Min
 from django_filters.rest_framework import DjangoFilterBackend
 from .filters import OfferFilter
 from rest_framework.filters import OrderingFilter, SearchFilter
-from .permissions import IsBusinessUser
+from .permissions import IsBusinessUser, IsOfferCreator
 
 
 class OffersListView(generics.ListCreateAPIView):
@@ -31,8 +31,8 @@ class OffersListView(generics.ListCreateAPIView):
         return OffersListSerializer
 
 
-class IndividualOfferView(generics.RetrieveAPIView):
-    permission_classes = [IsAuthenticated]
+class IndividualOfferView(generics.RetrieveDestroyAPIView):   #RetrieveUpdateDestroyAPIView
+    permission_classes = [IsAuthenticated, IsOfferCreator]
     queryset = Offer.objects.annotate(min_price=Min('details__price'), min_delivery_time=Min('details__delivery_time_in_days'))
     serializer_class = IndividualOfferSerializer
 
