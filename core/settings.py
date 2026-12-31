@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'user_management_app',
     'offers_app',
+    'orders_app',
     'django_filters',
 ]
 
