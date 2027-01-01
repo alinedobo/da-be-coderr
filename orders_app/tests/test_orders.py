@@ -239,3 +239,157 @@ class BusinessUserOrderCompletedCountFailTests(APITestCase):
         self.url = reverse('completed-order-count', kwargs={'business_user_id': self.userTwo.id})
         self.response = self.client.get(self.url)
         self.assertEqual(self.response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class GetOrdersLoggedInUserSuccessTests(APITestCase):
+
+    def setUp(self):
+        self.userOne = User.objects.create_user(
+            username='anna',
+            password='1234',
+            type='business',
+            first_name='anna',
+            last_name='annaslastname'
+            )
+        self.userTwo = User.objects.create_user(
+            username='ben',
+            password='1234',
+            type='customer',
+            first_name='ben',
+            last_name='benslastname'
+        )
+        self.userThree = User.objects.create_user(
+            username='carlito',
+            password='1234',
+            type='business',
+            first_name='carl',
+            last_name='carlslastname'
+            )
+        self.userFour = User.objects.create_user(
+            username='Dana',
+            password='1234',
+            type='customer',
+            first_name='dana',
+            last_name='danana'
+            )
+        self.orderOne = Order.objects.create(
+            business_user=self.userOne,
+            customer_user=self.userTwo,
+            title='title for orderOne',
+            revisions=1,
+            delivery_time_in_days=1,
+            price=10.00,
+            features=['a'],
+            offer_type='basic',
+            status='in_progress'
+        )
+        self.orderTwo = Order.objects.create(
+            business_user=self.userOne,
+            customer_user=self.userTwo,
+            title='title for offerOne',
+            revisions=1,
+            delivery_time_in_days=1,
+            price=10.00,
+            features=['a'],
+            offer_type='basic',
+            status='completed'
+        )
+        self.orderThree = Order.objects.create(
+            business_user=self.userThree,
+            customer_user=self.userTwo,
+            title='title for offerOne',
+            revisions=1,
+            delivery_time_in_days=1,
+            price=10.00,
+            features=['a'],
+            offer_type='basic',
+            status='in_progress'
+        )
+        self.orderFour = Order.objects.create(
+            business_user=self.userOne,
+            customer_user=self.userTwo,
+            title='title for offerOne',
+            revisions=1,
+            delivery_time_in_days=1,
+            price=10.00,
+            features=['a'],
+            offer_type='basic',
+            status='in_progress'
+        )
+        self.orderFive = Order.objects.create(
+            business_user=self.userThree,
+            customer_user=self.userFour,
+            title='title for offerOne',
+            revisions=1,
+            delivery_time_in_days=1,
+            price=10.00,
+            features=['a'],
+            offer_type='basic',
+            status='in_progress'
+        )
+        self.url = reverse('orders')
+
+    def test_user_logged_in_return_200(self):
+        self.client.force_authenticate(user=self.userOne)
+        self.response = self.client.get(self.url)
+        self.assertEqual(self.response.status_code, status.HTTP_200_OK)
+
+    def test_userOne_sees_their_orders(self):
+        self.client.force_authenticate(user=self.userOne)
+        self.response = self.client.get(self.url)
+        self.assertEqual(len(self.response.data), 3)
+        self.assertEqual(self.response.status_code, status.HTTP_200_OK)
+
+    def test_userTwo_sees_their_orders(self):
+        self.client.force_authenticate(user=self.userTwo)
+        self.response = self.client.get(self.url)
+        self.assertEqual(len(self.response.data), 4)
+        self.assertEqual(self.response.status_code, status.HTTP_200_OK)
+
+    def test_response_unpaginated_list(self):
+        self.client.force_authenticate(user=self.userOne)
+        self.response = self.client.get(self.url)
+        self.assertIsInstance(self.response.data, list)
+
+    def test_response_contains_all_twelve_fiels(self):
+        self.client.force_authenticate(user=self.userOne)
+        self.response = self.client.get(self.url)
+        self.assertEqual(
+            set(self.response.data[0]),
+            {
+                'id',
+                'customer_user',
+                'business_user',
+                'title',
+                'revisions',
+                'delivery_time_in_days',
+                'price',
+                'features',
+                'offer_type',
+                'status',
+                'created_at',
+                'updated_at'
+            }
+        )
+
+    def test_user_without_orders_gets_200(self):
+        self.newUser = User.objects.create_user(
+            username='new',
+            password='1234',
+            type='customer',
+            first_name='new',
+            last_name='noorders'
+            )
+        self.client.force_authenticate(user=self.newUser)
+        self.response = self.client.get(self.url)
+        self.assertIsInstance(self.response.data, list)
+        self.assertEqual(len(self.response.data), 0)
+        self.assertEqual(self.response.status_code, status.HTTP_200_OK)
+
+
+class GetOrdersLoggedInUserFailTests(APITestCase):
+
+    def test_user_not_logged_in_return_401(self):
+        self.url = reverse('orders')
+        self.response = self.client.get(self.url)
+        self.assertEqual(self.response.status_code, status.HTTP_401_UNAUTHORIZED)
