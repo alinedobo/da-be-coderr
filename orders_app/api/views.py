@@ -10,9 +10,17 @@ from django.contrib.auth import get_user_model
 User = get_user_model()
 
 
-class BusinessUserOrdersView(APIView):
+class BusinessUserOrdersInProgressView(APIView):
 
     def get(self, request, business_user_id):
         get_object_or_404(User, id=business_user_id, type='business')
         order_in_progress = Order.objects.filter(business_user_id=business_user_id, status='in_progress').count()
         return Response({'order_count': order_in_progress}, status=status.HTTP_200_OK)
+
+
+class BusinessUserOrdersCompletedView(APIView):
+
+    def get(self, request, business_user_id):
+        get_object_or_404(User, id=business_user_id, type='business')
+        orders_completed = Order.objects.filter(business_user_id=business_user_id, status='completed').count()
+        return Response({'completed_order_count': orders_completed}, status=status.HTTP_200_OK)

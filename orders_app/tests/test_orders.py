@@ -9,7 +9,7 @@ from ..models import Order
 User = get_user_model()
 
 
-class BusinessUserOrderCountSuccessTests(APITestCase):
+class BusinessUserInProgressOrderCountSuccessTests(APITestCase):
 
     def setUp(self):
         self.userOne = User.objects.create_user(
@@ -89,7 +89,7 @@ class BusinessUserOrderCountSuccessTests(APITestCase):
         self.assertEqual(self.response.data['order_count'], 2)
 
 
-class BusinessUserOrderCountFailTests(APITestCase):
+class BusinessUserOrderInProgressCountFailTests(APITestCase):
 
     def setUp(self):
         self.userOne = User.objects.create_user(
@@ -121,5 +121,121 @@ class BusinessUserOrderCountFailTests(APITestCase):
     def test_user_is_customer_return_404(self):
         self.client.force_authenticate(user=self.userTwo)
         self.url = reverse('order-count-business', kwargs={'business_user_id': self.userTwo.id})
+        self.response = self.client.get(self.url)
+        self.assertEqual(self.response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class BusinessUserCompletedOrderCountSuccessTests(APITestCase):
+
+    def setUp(self):
+        self.userOne = User.objects.create_user(
+            username='anna',
+            password='1234',
+            type='business',
+            first_name='anna',
+            last_name='annaslastname'
+            )
+        self.userTwo = User.objects.create_user(
+            username='ben',
+            password='1234',
+            type='customer',
+            first_name='ben',
+            last_name='benslastname'
+        )
+        self.client.force_authenticate(user=self.userTwo)
+        self.url = reverse('completed-order-count', kwargs={'business_user_id': self.userOne.id})
+        self.response = self.client.get(self.url)
+
+    def test_return_200(self):
+        self.assertEqual(self.response.status_code, status.HTTP_200_OK)
+
+    def test_order_count_only_businessuser_orders_completed(self):
+        self.userThree = User.objects.create_user(
+            username='carlito',
+            password='1234',
+            type='business',
+            first_name='carl',
+            last_name='carlslastname'
+            )
+        self.orderOne = Order.objects.create(
+            business_user=self.userOne,
+            customer_user=self.userTwo,
+            title='title for orderOne',
+            revisions=1,
+            delivery_time_in_days=1,
+            price=10.00,
+            features=['a'],
+            offer_type='basic',
+            status='in_progress'
+        )
+        self.orderTwo = Order.objects.create(
+            business_user=self.userOne,
+            customer_user=self.userTwo,
+            title='title for offerOne',
+            revisions=1,
+            delivery_time_in_days=1,
+            price=10.00,
+            features=['a'],
+            offer_type='basic',
+            status='completed'
+        )
+        self.orderThree = Order.objects.create(
+            business_user=self.userOne,
+            customer_user=self.userTwo,
+            title='title for offerOne',
+            revisions=1,
+            delivery_time_in_days=1,
+            price=10.00,
+            features=['a'],
+            offer_type='basic',
+            status='completed'
+        )
+        self.orderFour = Order.objects.create(
+            business_user=self.userThree,
+            customer_user=self.userTwo,
+            title='title for offerOne',
+            revisions=1,
+            delivery_time_in_days=1,
+            price=10.00,
+            features=['a'],
+            offer_type='basic',
+            status='completed'
+        )
+        self.response = self.client.get(self.url)
+        self.assertEqual(self.response.data['completed_order_count'], 2)
+
+
+class BusinessUserOrderCompletedCountFailTests(APITestCase):
+
+    def setUp(self):
+        self.userOne = User.objects.create_user(
+            username='anna',
+            password='1234',
+            type='business',
+            first_name='anna',
+            last_name='annaslastname'
+            )
+        self.userTwo = User.objects.create_user(
+            username='ben',
+            password='1234',
+            type='customer',
+            first_name='ben',
+            last_name='benslastname'
+        )
+
+    def test_user_not_loggedin_return_401(self):
+        self.url = reverse('completed-order-count', kwargs={'business_user_id': self.userOne.id})
+        self.response = self.client.get(self.url)
+        self.assertEqual(self.response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_user_id_doenst_exist_return_404(self):
+        self.client.force_authenticate(user=self.userTwo)
+        self.url = reverse('completed-order-count', kwargs={'business_user_id': 9999})
+        self.response = self.client.get(self.url)
+        self.assertEqual(self.response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_user_is_customer_return_404(self):
+        self.client.force_authenticate(user=self.userTwo)
+        self.url = reverse('completed-order-count', kwargs={'business_user_id': self.userTwo.id})
         self.response = self.client.get(self.url)
         self.assertEqual(self.response.status_code, status.HTTP_404_NOT_FOUND)
