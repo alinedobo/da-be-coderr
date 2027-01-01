@@ -3,7 +3,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticate
 from rest_framework.response import Response
 from rest_framework import status
 from ..models import Order
-from .serializers import OrdersSerializer
+from .serializers import OrdersSerializer, OrderCreateSerializer
+from .permissions import IsCustomerUser
 from rest_framework import generics
 from django.shortcuts import get_object_or_404
 from django.contrib.auth import get_user_model
@@ -30,9 +31,18 @@ class BusinessUserOrdersCompletedView(APIView):
         return Response({'completed_order_count': orders_completed}, status=status.HTTP_200_OK)
 
 
-class OrderListView(generics.ListAPIView):
+class OrderListView(generics.ListCreateAPIView):
     serializer_class = OrdersSerializer
+    permission_classes = [IsAuthenticated, IsCustomerUser]
 
     def get_queryset(self):
         orders = Order.objects.filter(Q(customer_user=self.request.user.id) | Q(business_user=self.request.user.id))
         return orders
+
+    def perform_create(self, serializer):
+        serializer.save(customer_user=self.request.user)
+
+    def get_serializer_class(self):
+        if self.request.method == 'POST':
+            return OrderCreateSerializer
+        return OrdersSerializer

@@ -4,6 +4,7 @@ from django.urls import reverse
 from django.contrib.auth import get_user_model
 from rest_framework import status
 from ..models import Order
+from offers_app.models import Offer, OfferDetails
 
 
 User = get_user_model()
@@ -393,3 +394,143 @@ class GetOrdersLoggedInUserFailTests(APITestCase):
         self.url = reverse('orders')
         self.response = self.client.get(self.url)
         self.assertEqual(self.response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class CreateOrderFromOfferDetailSuccessTests(APITestCase):
+
+    def setUp(self):
+        self.url = reverse('orders')
+        self.userOne = User.objects.create_user(
+            username='anna',
+            password='1234',
+            type='business',
+            first_name='anna',
+            last_name='annaslastname'
+            )
+        self.userTwo = User.objects.create_user(
+            username='ben',
+            password='1234',
+            type='customer',
+            first_name='ben',
+            last_name='benslastname'
+        )
+        self.offerOne = Offer.objects.create(
+            user=self.userOne,
+            title='title for offerOne',
+            description='description for offerOne'
+        )
+        self.offerDetailOne = OfferDetails.objects.create(**{
+            'offer_type': 'basic',
+            'price': 15.52,
+            'delivery_time_in_days': 4,
+            'title': 'a title is good to have',
+            'revisions': 2,
+            'features': ['a', 'b', 'c']},
+            offer=self.offerOne)
+        self.client.force_authenticate(user=self.userTwo)
+        data = {'offer_detail_id': self.offerDetailOne.id}
+        self.response = self.client.post(self.url, data, format='json')
+
+    def test_user_logged_in_return_201(self):
+        self.assertEqual(self.response.status_code, status.HTTP_201_CREATED)
+
+    def test_new_order_saved_in_db(self):
+        self.assertEqual(Order.objects.count(), 1)
+
+    def test_all_twelve_fields_in_response(self):
+        self.assertEqual(
+            set(self.response.data),
+            {
+            'id',
+            'customer_user',
+            'business_user',
+            'title',
+            'revisions',
+            'delivery_time_in_days',
+            'price',
+            'features',
+            'offer_type',
+            'status',
+            'created_at',
+            'updated_at',
+            }
+        )
+
+    def test_customer_user_is_loggedin_user(self):
+        self.assertEqual(self.response.data['customer_user'], self.userTwo.id)
+
+    def test_business_user_is_offer_creator_user(self):
+        self.assertEqual(self.response.data['business_user'], self.userOne.id)
+
+    def test_order_fields_same_value_offer_fields(self):
+        self.assertEqual(self.response.data['title'], self.offerDetailOne.title)
+        self.assertEqual(self.response.data['revisions'], self.offerDetailOne.revisions)
+        self.assertEqual(self.response.data['delivery_time_in_days'], self.offerDetailOne.delivery_time_in_days)
+        self.assertEqual(self.response.data['price'], '15.52')
+        self.assertEqual(self.response.data['features'], self.offerDetailOne.features)
+        self.assertEqual(self.response.data['offer_type'], self.offerDetailOne.offer_type)
+
+    def test_status_new_order_inprogress(self):
+        self.assertEqual(self.response.data['status'], 'in_progress')
+
+
+class CreateOrderFromOfferDetailFailTests(APITestCase):
+
+    def setUp(self):
+        self.url = reverse('orders')
+        self.userOne = User.objects.create_user(
+            username='anna',
+            password='1234',
+            type='business',
+            first_name='anna',
+            last_name='annaslastname'
+            )
+        self.userTwo = User.objects.create_user(
+            username='ben',
+            password='1234',
+            type='customer',
+            first_name='ben',
+            last_name='benslastname'
+        )
+        self.offerOne = Offer.objects.create(
+            user=self.userOne,
+            title='title for offerOne',
+            description='description for offerOne'
+        )
+        self.offerDetailOne = OfferDetails.objects.create(**{
+            'offer_type': 'basic',
+            'price': 15.52,
+            'delivery_time_in_days': 4,
+            'title': 'a title is good to have',
+            'revisions': 2,
+            'features': ['a', 'b', 'c']},
+            offer=self.offerOne)
+
+    def test_user_not_loggedin_return_401(self):
+        data = {'offer_detail_id': self.offerDetailOne.id}
+        self.response = self.client.post(self.url, data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_loggedin_user_business_user_return_403(self):
+        data = {'offer_detail_id': self.offerDetailOne.id}
+        self.client.force_authenticate(user=self.userOne)
+        self.response = self.client.post(self.url, data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_offer_detail_nan_return_400(self):
+        data = {'offer_detail_id': 'kzehz'}
+        self.client.force_authenticate(user=self.userTwo)
+        self.response = self.client.post(self.url, data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_offer_detail_missing_return_400(self):
+        data = {}
+        self.client.force_authenticate(user=self.userTwo)
+        self.response = self.client.post(self.url, data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_offer_detail_does_not_exist_return_404(self):
+        data = {'offer_detail_id': 9999}
+        self.client.force_authenticate(user=self.userTwo)
+        self.response = self.client.post(self.url, data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_404_NOT_FOUND)
