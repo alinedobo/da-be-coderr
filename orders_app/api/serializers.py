@@ -76,3 +76,28 @@ class OrderCreateSerializer(serializers.ModelSerializer):
             customer_user=validated_data['customer_user']
         )
         return new_order
+
+
+class OrderPatchSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Order
+        fields = [
+            'id',
+            'customer_user',
+            'business_user',
+            'title',
+            'revisions',
+            'delivery_time_in_days',
+            'price',
+            'features',
+            'offer_type',
+            'status',
+            'created_at',
+            'updated_at'
+        ]
+
+    def validate(self, data):
+        if set(self.initial_data) - {'status'}:
+            raise serializers.ValidationError("Only the status can be updated.")
+        return data

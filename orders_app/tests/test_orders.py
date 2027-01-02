@@ -534,3 +534,148 @@ class CreateOrderFromOfferDetailFailTests(APITestCase):
         self.client.force_authenticate(user=self.userTwo)
         self.response = self.client.post(self.url, data, format='json')
         self.assertEqual(self.response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class PatchingStatusExistingOrderSuccessTests(APITestCase):
+
+    def setUp(self):
+        self.userOne = User.objects.create_user(
+            username='anna',
+            password='1234',
+            type='business',
+            first_name='anna',
+            last_name='annaslastname'
+            )
+        self.userTwo = User.objects.create_user(
+            username='ben',
+            password='1234',
+            type='customer',
+            first_name='ben',
+            last_name='benslastname'
+        )
+        self.orderOne = Order.objects.create(
+            business_user=self.userOne,
+            customer_user=self.userTwo,
+            title='title for order',
+            revisions=3,
+            delivery_time_in_days=5,
+            price=14.65,
+            features=[],
+            offer_type='basic',
+        )
+        self.initial_updated_at = self.orderOne.updated_at
+        data = {'status':'completed'}
+        self.url = reverse('order-detail', kwargs={'pk':self.orderOne.id})
+        self.client.force_authenticate(user=self.userOne)
+        self.response = self.client.patch(self.url, data, format='json')
+
+    def test_status_patched_return_200(self):
+        self.assertEqual(self.response.status_code, status.HTTP_200_OK)
+
+    def test_all_twelve_fields_in_response(self):
+        self.assertEqual(
+            set(self.response.data),
+            {
+            'id',
+            'customer_user',
+            'business_user',
+            'title',
+            'revisions',
+            'delivery_time_in_days',
+            'price',
+            'features',
+            'offer_type',
+            'status',
+            'created_at',
+            'updated_at',
+            }
+        )
+
+    def test_response_fields_have_correct_values(self):
+        self.assertEqual(self.response.data['business_user'], self.userOne.id)
+        self.assertEqual(self.response.data['customer_user'], self.userTwo.id)
+        self.assertEqual(self.response.data['title'], self.orderOne.title)
+        self.assertEqual(self.response.data['revisions'], self.orderOne.revisions)
+        self.assertEqual(self.response.data['delivery_time_in_days'], self.orderOne.delivery_time_in_days)
+        self.assertEqual(self.response.data['price'], '14.65')
+        self.assertEqual(self.response.data['features'], self.orderOne.features)
+        self.assertEqual(self.response.data['offer_type'], self.orderOne.offer_type)
+        self.assertEqual(self.response.data['status'], 'completed')
+
+    def test_updatedat_has_new_value(self):
+        self.orderOne.refresh_from_db()
+        self.assertLess(self.initial_updated_at, self.orderOne.updated_at)
+
+
+class PatchingStatusExistingOrderFailTests(APITestCase):
+
+    def setUp(self):
+        self.userOne = User.objects.create_user(
+            username='anna',
+            password='1234',
+            type='business',
+            first_name='anna',
+            last_name='annaslastname'
+            )
+        self.userTwo = User.objects.create_user(
+            username='ben',
+            password='1234',
+            type='customer',
+            first_name='ben',
+            last_name='benslastname'
+        )
+        self.orderOne = Order.objects.create(
+            business_user=self.userOne,
+            customer_user=self.userTwo,
+            title='title for order',
+            revisions=3,
+            delivery_time_in_days=5,
+            price=14.65,
+            features=[],
+            offer_type='basic',
+        )
+        self.url = reverse('order-detail', kwargs={'pk':self.orderOne.id})
+
+    def test_user_not_loggedin_return_401(self):
+        self.client.force_authenticate(user=None)
+        data = {'status':'completed'}
+        self.response = self.client.patch(self.url, data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_request_user_is_customer_return_403(self):
+        self.client.force_authenticate(user=self.userTwo)
+        data = {'status':'completed'}
+        self.response = self.client.patch(self.url, data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_business_user_loggedin_not_order_owner_return_403(self):
+        self.userThree = User.objects.create_user(
+            username='carliot',
+            password='1234',
+            type='business',
+            first_name='carlito',
+            last_name='balbalbla'
+        )
+        self.client.force_authenticate(user=self.userThree)
+        data = {'status':'completed'}
+        self.response = self.client.patch(self.url, data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_order_does_not_exist_return_404(self):
+        self.client.force_authenticate(user=self.userOne)
+        data = {'status':'completed'}
+        self.url = reverse('order-detail', kwargs={'pk':9999})
+        self.response = self.client.patch(self.url, data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_status_not_valid_return_400(self):
+        self.client.force_authenticate(user=self.userOne)
+        data = {'status':'still not done'}
+        self.response = self.client.patch(self.url, data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_unauthorised_field_in_request_return_400(self):
+        self.client.force_authenticate(user=self.userOne)
+        data = {'status':'completed', 'title':'new title'}
+        self.response = self.client.patch(self.url, data, format='json')
+        self.assertEqual(self.response.status_code, status.HTTP_400_BAD_REQUEST)

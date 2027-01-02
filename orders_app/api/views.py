@@ -3,8 +3,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticate
 from rest_framework.response import Response
 from rest_framework import status
 from ..models import Order
-from .serializers import OrdersSerializer, OrderCreateSerializer
-from .permissions import IsCustomerUser
+from .serializers import OrdersSerializer, OrderCreateSerializer, OrderPatchSerializer
+from .permissions import IsCustomerUser, IsBusinessUser, IsOrderOwner
 from rest_framework import generics
 from django.shortcuts import get_object_or_404
 from django.contrib.auth import get_user_model
@@ -46,3 +46,9 @@ class OrderListView(generics.ListCreateAPIView):
         if self.request.method == 'POST':
             return OrderCreateSerializer
         return OrdersSerializer
+
+
+class OrderDetailView(generics.UpdateAPIView):
+    queryset = Order.objects.all()
+    serializer_class = OrderPatchSerializer
+    permission_classes = [IsAuthenticated, IsBusinessUser, IsOrderOwner]
